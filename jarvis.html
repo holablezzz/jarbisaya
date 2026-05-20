@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #050d1a;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+  }
+  body {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start;
+    min-height: 100vh;
+  }
+  .grid-bg {
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,180,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,180,255,0.04) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none; z-index: 0;
+  }
+  .corner { position: fixed; width: 28px; height: 28px; border-color: #00b4ff; border-style: solid; opacity: 0.45; z-index: 10; }
+  .corner.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
+
+  .main {
+    position: relative; z-index: 2;
+    width: 100%; max-width: 680px;
+    padding: 28px 24px 24px;
+    display: flex; flex-direction: column;
+    gap: 12px; min-height: 100vh;
+  }
+
+  .header { text-align: center; }
+  .header-title { font-family: 'Orbitron', sans-serif; font-size: 26px; font-weight: 700; color: #00b4ff; letter-spacing: 10px; }
+  .header-sub { font-size: 10px; color: rgba(0,180,255,0.45); letter-spacing: 3px; margin-top: 5px; }
+
+  .status-bar { display: flex; justify-content: center; gap: 24px; }
+  .status-item { display: flex; align-items: center; gap: 6px; font-size: 10px; color: rgba(0,180,255,0.55); letter-spacing: 1px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 7px #00ff88; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  /* Model selector */
+  .model-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .model-label { font-size: 9px; color: rgba(0,180,255,0.4); letter-spacing: 2px; white-space: nowrap; }
+  .model-select {
+    flex: 1;
+    background: rgba(0,180,255,0.05);
+    border: 0.5px solid rgba(0,180,255,0.22);
+    color: #a0d4ff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; padding: 7px 10px;
+    border-radius: 6px; outline: none; cursor: pointer;
+    appearance: none; -webkit-appearance: none;
+  }
+  .model-select option { background: #080f1e; color: #a0d4ff; }
+  .model-input {
+    flex: 1;
+    background: rgba(0,180,255,0.05);
+    border: 0.5px solid rgba(0,180,255,0.22);
+    color: #a0d4ff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; padding: 7px 10px;
+    border-radius: 6px; outline: none;
+    display: none;
+  }
+  .model-input::placeholder { color: rgba(0,180,255,0.25); }
+  .custom-btn {
+    background: none;
+    border: 0.5px solid rgba(0,180,255,0.22);
+    color: rgba(0,180,255,0.5);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 1px;
+    padding: 7px 10px; border-radius: 6px;
+    cursor: pointer; white-space: nowrap;
+    transition: all 0.2s; text-transform: uppercase;
+  }
+  .custom-btn:hover { background: rgba(0,180,255,0.1); color: #00b4ff; }
+
+  .orb-section { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .orb-container { position: relative; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .orb-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(0,180,255,0.25); animation: spin-ring linear infinite; }
+  .ring1 { width: 140px; height: 140px; border-top-color: #00b4ff; animation-duration: 4s; }
+  .ring2 { width: 112px; height: 112px; border-right-color: #00b4ff; animation-duration: 3s; animation-direction: reverse; }
+  .ring3 { width: 84px; height: 84px; border-bottom-color: #00b4ff; animation-duration: 5.5s; }
+  @keyframes spin-ring { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+  .orb-core {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #1a6aff, #002266);
+    border: 1.5px solid rgba(0,180,255,0.7);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 2; transition: transform 0.2s;
+  }
+  .orb-core:hover { transform: scale(1.06); }
+  .orb-core.listening { animation: orb-glow 0.5s ease infinite alternate; }
+  @keyframes orb-glow {
+    from { box-shadow: 0 0 12px rgba(0,180,255,0.4); }
+    to   { box-shadow: 0 0 36px rgba(0,180,255,1), 0 0 70px rgba(0,80,255,0.5); }
+  }
+  .orb-icon { font-size: 26px; color: #00b4ff; }
+  .listen-label { font-size: 11px; color: rgba(0,180,255,0.55); letter-spacing: 2px; }
+
+  .wave-bars { display: flex; align-items: center; justify-content: center; gap: 4px; height: 26px; }
+  .wave-bar { width: 3px; background: #00b4ff; border-radius: 2px; height: 4px; opacity: 0.25; }
+  .wave-bar.active { opacity: 0.85; animation: wave-anim 0.5s ease infinite alternate; }
+  @keyframes wave-anim { from{height:4px} to{height:26px} }
+
+  .box { border-radius: 8px; padding: 12px 16px; flex-shrink: 0; }
+  .transcript-box { background: rgba(0,180,255,0.05); border: 0.5px solid rgba(0,180,255,0.18); min-height: 50px; }
+  .transcript-label { font-size: 9px; color: rgba(0,180,255,0.38); letter-spacing: 2px; margin-bottom: 6px; }
+  .transcript-text { font-size: 13px; color: #a0d4ff; line-height: 1.6; min-height: 20px; }
+  .transcript-text.ph { color: rgba(0,180,255,0.22); font-style: italic; }
+
+  .response-box { background: rgba(0,255,136,0.03); border: 0.5px solid rgba(0,255,136,0.13); flex: 1; min-height: 100px; overflow-y: auto; }
+  .response-label { font-size: 9px; color: rgba(0,255,136,0.38); letter-spacing: 2px; margin-bottom: 6px; }
+  .response-text { font-size: 13px; color: #80ffcc; line-height: 1.7; }
+  .response-text.ph { color: rgba(0,255,136,0.2); font-style: italic; }
+
+  .thinking-dots span { animation: blink 1.2s infinite; opacity: 0; }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.3s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.6s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+  .tts-row { display: flex; justify-content: center; }
+  .speak-toggle {
+    background: none; border: 0.5px solid rgba(0,180,255,0.28);
+    color: rgba(0,180,255,0.45); font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 1px; padding: 5px 14px;
+    border-radius: 5px; cursor: pointer; text-transform: uppercase; transition: all 0.2s;
+  }
+  .speak-toggle.on { color: #00ff88; border-color: rgba(0,255,136,0.4); background: rgba(0,255,136,0.05); }
+
+  .controls { display: flex; gap: 10px; }
+  .ctrl-btn {
+    flex: 1; background: rgba(0,180,255,0.08); border: 0.5px solid rgba(0,180,255,0.22);
+    color: #00b4ff; font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; letter-spacing: 1px; padding: 10px;
+    border-radius: 6px; cursor: pointer; text-transform: uppercase; transition: all 0.2s;
+  }
+  .ctrl-btn:hover { background: rgba(0,180,255,0.15); border-color: rgba(0,180,255,0.5); }
+  .ctrl-btn.danger { color: #ff4466; border-color: rgba(255,68,102,0.22); background: rgba(255,68,102,0.05); }
+  .ctrl-btn.danger:hover { background: rgba(255,68,102,0.12); border-color: rgba(255,68,102,0.5); }
+
+  .error-msg { text-align: center; font-size: 11px; color: #ff7799; display: none; min-height: 16px; }
+
+  /* API Provider UI */
+  .provider-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .provider-label { font-size: 9px; color: rgba(0,180,255,0.4); letter-spacing: 2px; white-space: nowrap; }
+  .provider-select {
+    flex: 1;
+    background: rgba(0,180,255,0.05);
+    border: 0.5px solid rgba(0,180,255,0.22);
+    color: #a0d4ff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; padding: 7px 10px;
+    border-radius: 6px; outline: none; cursor: pointer;
+    appearance: none; -webkit-appearance: none;
+  }
+  .provider-select option { background: #080f1e; color: #a0d4ff; }
+
+  .apikey-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .apikey-input {
+    flex: 1;
+    background: rgba(0,180,255,0.05);
+    border: 0.5px solid rgba(255,180,0,0.3);
+    color: #ffd080;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; padding: 7px 10px;
+    border-radius: 6px; outline: none;
+  }
+  .apikey-input::placeholder { color: rgba(255,180,0,0.25); }
+  .apikey-label { font-size: 9px; color: rgba(255,180,0,0.45); letter-spacing: 2px; white-space: nowrap; }
+
+  .custom-endpoint-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .endpoint-input {
+    flex: 1;
+    background: rgba(0,180,255,0.05);
+    border: 0.5px solid rgba(0,180,255,0.22);
+    color: #a0d4ff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; padding: 7px 10px;
+    border-radius: 6px; outline: none;
+  }
+  .endpoint-input::placeholder { color: rgba(0,180,255,0.2); }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="corner tl"></div><div class="corner tr"></div>
+<div class="corner bl"></div><div class="corner br"></div>
+
+<div class="main">
+  <div class="header">
+    <div class="header-title">J.A.R.V.I.S.</div>
+    <div class="header-sub">Just A Rather BISAKOL Inteligen Sistem</div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-item"><div class="status-dot"></div>Onlayn</div>
+    <div class="status-item"><div class="status-dot" style="background:#00b4ff;box-shadow:0 0 7px #00b4ff;animation-delay:.5s" id="aiDot"></div><span id="aiStatus">CONNECTING...</span></div>
+  </div>
+
+
+  <div class="provider-row">
+    <span class="provider-label"> ai to use</span>
+    <select class="provider-select" id="providerSelect" onchange="onProviderChange()">
+      <option value="ollama">Ollama (Local)</option>
+      <option value="openai">OpenAI</option>
+      <option value="anthropic">Anthropic (Claude)</option>
+      <option value="gemini">Google Gemini</option>
+      <option value="openrouter">OpenRouter</option>
+      <option value="custom">Custom Endpoint</option>
+    </select>
+  </div>
+
+
+  <div class="model-row">
+    <span class="model-label"> model</span>
+    <select class="model-select" id="modelSelect">
+      <option value="llama3">llama3</option>
+      <option value="llama3.2">llama3.2</option>
+      <option value="mistral">mistral</option>
+      <option value="gemma2">gemma2</option>
+      <option value="gemma3">gemma3</option>
+      <option value="phi3">phi3</option>
+      <option value="deepseek-r1">deepseek-r1</option>
+      <option value="qwen2.5">qwen2.5</option>
+      <option value="custom">custom...</option>
+    </select>
+    <input class="model-input" id="customModel" placeholder="model name e.g. llama3:8b">
+    <button class="custom-btn" id="refreshBtn" onclick="checkConnection()">
+      <i class="ti ti-refresh" aria-hidden="true"></i> CHECK
+    </button>
+  </div>
+
+ 
+  <div class="apikey-row" id="apikeyRow" style="display:none">
+    <span class="apikey-label">// API KEY</span>
+    <input class="apikey-input" id="apikeyInput" type="password" placeholder="Paste your API key here (stored locally only)">
+  </div>
+
+
+  <div class="custom-endpoint-row" id="endpointRow" style="display:none">
+    <span class="model-label">// ENDPOINT</span>
+    <input class="endpoint-input" id="endpointInput" type="text" placeholder="https://your-api.com/v1/chat/completions">
+  </div>
+
+  <div class="orb-section">
+    <div class="orb-container" onclick="toggleListen()" aria-label="Toggle microphone">
+      <div class="orb-ring ring1"></div>
+      <div class="orb-ring ring2"></div>
+      <div class="orb-ring ring3"></div>
+      <div class="orb-core" id="orbCore">
+        <i class="ti ti-microphone orb-icon" id="orbIcon"></i>
+      </div>
+    </div>
+    <div class="listen-label" id="listenLabel">I tap ko kol</div>
+  </div>
+
+  <div class="wave-bars">
+    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+    <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+  </div>
+
+  <div class="box transcript-box">
+    <div class="transcript-label">Speak Something Dumbass</div>
+    <div class="transcript-text ph" id="transcriptText">Waiting for Tony Chopper</div>
+  </div>
+
+  <div class="box response-box">
+    <div class="response-label">// JARBIS RESPONSE</div>
+    <div class="response-text ph" id="responseText">Listening, goat sir.</div>
+  </div>
+
+  <div class="tts-row">
+    <button class="speak-toggle" id="speakToggle" onclick="toggleTTS()">🔇 Voice Response: Off</button>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" onclick="toggleListen()"><i class="ti ti-microphone" aria-hidden="true"></i> SPEAK</button>
+    <button class="ctrl-btn" style="flex:0.6" onclick="stopAll()">STOP</button>
+    <button class="ctrl-btn danger" onclick="clearAll()">CLEAR</button>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+</div>
+
+<script>
+let recognition = null, isListening = false, ttsEnabled = false, currentUtterance = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const OLLAMA_URL = 'http://localhost:11434';
+
+const JARVIS_PROMPT = `You are J.A.B.V.I.S., Tony Stark's AI assistant from Marvel. Highly intelligent, efficient, subtly witty with a refined British demeanor. Address the user as "sir" or "ma'am". Keep responses concise (2-4 sentences) since you speak aloud. Help with anything: questions, jokes, math, advice, writing, conversation. Stay in character at all times.`;
+
+// Provider model lists
+const PROVIDER_MODELS = {
+  ollama:     ['llama3','llama3.2','mistral','gemma2','gemma3','phi3','deepseek-r1','qwen2.5','custom...'],
+  openai:     ['gpt-4o','gpt-4o-mini','gpt-4-turbo','gpt-3.5-turbo','o1','o1-mini','custom...'],
+  anthropic:  ['claude-opus-4-5','claude-sonnet-4-5','claude-haiku-4-5','claude-3-5-sonnet-20241022','claude-3-5-haiku-20241022','custom...'],
+  gemini:     ['gemini-2.0-flash','gemini-2.0-flash-lite','gemini-1.5-pro','gemini-1.5-flash','custom...'],
+  openrouter: ['openai/gpt-4o','anthropic/claude-3.5-sonnet','google/gemini-2.0-flash-exp','meta-llama/llama-3.1-8b-instruct','mistralai/mistral-7b-instruct','custom...'],
+  custom:     ['custom...']
+};
+
+const modelSelect   = document.getElementById('modelSelect');
+const customModel   = document.getElementById('customModel');
+const providerSelect = document.getElementById('providerSelect');
+const apikeyRow     = document.getElementById('apikeyRow');
+const apikeyInput   = document.getElementById('apikeyInput');
+const endpointRow   = document.getElementById('endpointRow');
+const endpointInput = document.getElementById('endpointInput');
+
+function onProviderChange() {
+  const p = providerSelect.value;
+  // Show/hide API key row
+  apikeyRow.style.display = p === 'ollama' ? 'none' : 'flex';
+  // Show/hide custom endpoint row
+  endpointRow.style.display = p === 'custom' ? 'flex' : 'none';
+  // Update API key placeholder
+  const placeholders = {
+    openai:     'sk-...',
+    anthropic:  'sk-ant-...',
+    gemini:     'AIza...',
+    openrouter: 'sk-or-...',
+    custom:     'Bearer token or API key'
+  };
+  apikeyInput.placeholder = placeholders[p] || 'API key';
+
+  // Rebuild model dropdown
+  const models = PROVIDER_MODELS[p] || ['custom...'];
+  modelSelect.innerHTML = '';
+  models.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m === 'custom...' ? 'custom' : m;
+    opt.textContent = m;
+    modelSelect.appendChild(opt);
+  });
+  // Reset custom input
+  customModel.style.display = 'none';
+  modelSelect.style.display = '';
+
+  checkConnection();
+}
+
+modelSelect.addEventListener('change', () => {
+  if (modelSelect.value === 'custom') {
+    customModel.style.display = 'block';
+    modelSelect.style.display = 'none';
+  }
+});
+
+customModel.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') checkConnection();
+});
+
+function getProvider() { return providerSelect.value; }
+
+function getModel() {
+  if (modelSelect.style.display === 'none') return customModel.value.trim() || 'gpt-4o';
+  return modelSelect.value;
+}
+
+function getApiKey() { return apikeyInput.value.trim(); }
+
+// ── Connection check ─────────────────────────────────────────────────────────
+async function checkConnection() {
+  const dot = document.getElementById('aiDot');
+  const status = document.getElementById('aiStatus');
+  dot.style.background = '#ffaa00'; dot.style.boxShadow = '0 0 7px #ffaa00';
+  status.textContent = 'CHECKING...';
+
+  const p = getProvider();
+
+  if (p === 'ollama') {
+    try {
+      const res = await fetch(`${OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(3000) });
+      const data = await res.json();
+      const models = data.models?.map(m => m.name) || [];
+      dot.style.background = '#00ff88'; dot.style.boxShadow = '0 0 7px #00ff88';
+      status.textContent = models.length ? `${models.length} MODEL${models.length > 1 ? 'S' : ''} READY` : 'CONNECTED';
+    } catch {
+      dot.style.background = '#ff4466'; dot.style.boxShadow = '0 0 7px #ff4466';
+      status.textContent = 'OFFLINE';
+      showError('// Cannot reach Ollama. Run: ollama serve');
+    }
+    return;
+  }
+
+  // For cloud APIs just check if a key is present
+  if (!getApiKey() && p !== 'custom') {
+    dot.style.background = '#ffaa00'; dot.style.boxShadow = '0 0 7px #ffaa00';
+    status.textContent = 'KEY NEEDED';
+    showError('// Paste your ' + p.toUpperCase() + ' API key above.');
+    return;
+  }
+  dot.style.background = '#00ff88'; dot.style.boxShadow = '0 0 7px #00ff88';
+  status.textContent = p.toUpperCase() + ' READY';
+}
+
+// ── Ask JARVIS ────────────────────────────────────────────────────────────────
+async function askJarvis(text) {
+  const el = document.getElementById('responseText');
+  el.className = 'response-text';
+  el.innerHTML = 'Processing<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span>';
+  if (currentUtterance) { speechSynthesis.cancel(); currentUtterance = null; }
+
+  const provider = getProvider();
+  const model    = getModel();
+  const apiKey   = getApiKey();
+
+  try {
+    let reply = '';
+
+    if (provider === 'ollama') {
+      reply = await callOllama(model, text);
+    } else if (provider === 'openai') {
+      reply = await callOpenAICompat('https://api.openai.com/v1/chat/completions', apiKey, model, text);
+    } else if (provider === 'anthropic') {
+      reply = await callAnthropic(apiKey, model, text);
+    } else if (provider === 'gemini') {
+      reply = await callGemini(apiKey, model, text);
+    } else if (provider === 'openrouter') {
+      reply = await callOpenAICompat('https://openrouter.ai/api/v1/chat/completions', apiKey, model, text, {
+        'HTTP-Referer': window.location.href,
+        'X-Title': 'J.A.R.V.I.S.'
+      });
+    } else if (provider === 'custom') {
+      const endpoint = endpointInput.value.trim();
+      if (!endpoint) { el.textContent = '// No endpoint set, sir.'; return; }
+      reply = await callOpenAICompat(endpoint, apiKey, model, text);
+    }
+
+    if (!reply) { el.textContent = '// No response received, sir.'; return; }
+    el.textContent = reply;
+    speakReply(reply);
+
+  } catch(err) {
+    el.textContent = '// Request failed, sir: ' + err.message;
+    showError('// ' + err.message);
+  }
+}
+
+// ── Provider call functions ───────────────────────────────────────────────────
+async function callOllama(model, text) {
+  const res = await fetch(`${OLLAMA_URL}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, stream: false,
+      messages: [{ role: 'system', content: JARVIS_PROMPT }, { role: 'user', content: text }]
+    })
+  });
+  if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  if (!data.message?.content) throw new Error('Model not loaded? Try: ollama pull ' + model);
+  return data.message.content;
+}
+
+async function callOpenAICompat(url, apiKey, model, text, extraHeaders = {}) {
+  const headers = { 'Content-Type': 'application/json', ...extraHeaders };
+  if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+  const res = await fetch(url, {
+    method: 'POST', headers,
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: JARVIS_PROMPT }, { role: 'user', content: text }]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`${res.status}: ${err}`);
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+async function callAnthropic(apiKey, model, text) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 300,
+      system: JARVIS_PROMPT,
+      messages: [{ role: 'user', content: text }]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Anthropic ${res.status}: ${err}`);
+  }
+  const data = await res.json();
+  return data.content?.[0]?.text || '';
+}
+
+async function callGemini(apiKey, model, text) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: JARVIS_PROMPT }] },
+      contents: [{ role: 'user', parts: [{ text }] }]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Gemini ${res.status}: ${err}`);
+  }
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+// ── TTS ───────────────────────────────────────────────────────────────────────
+function speakReply(reply) {
+  if (!ttsEnabled || !('speechSynthesis' in window)) return;
+  currentUtterance = new SpeechSynthesisUtterance(reply);
+  currentUtterance.rate = 0.95; currentUtterance.pitch = 0.85; currentUtterance.volume = 1;
+  const voices = speechSynthesis.getVoices();
+  const pref = voices.find(v => v.name.toLowerCase().includes('daniel') || v.name.toLowerCase().includes('british') || (v.lang === 'en-GB' && v.localService));
+  if (pref) currentUtterance.voice = pref;
+  speechSynthesis.speak(currentUtterance);
+}
+
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  const b = document.getElementById('speakToggle');
+  b.textContent = ttsEnabled ? '🔊 Voice Response: On' : '🔇 Voice Response: Off';
+  b.className = 'speak-toggle' + (ttsEnabled ? ' on' : '');
+}
+
+// ── Listening ─────────────────────────────────────────────────────────────────
+function setListening(val) {
+  isListening = val;
+  const orb = document.getElementById('orbCore');
+  const icon = document.getElementById('orbIcon');
+  const label = document.getElementById('listenLabel');
+  const bars = document.querySelectorAll('.wave-bar');
+  if (val) {
+    orb.classList.add('listening');
+    icon.className = 'ti ti-microphone-off orb-icon';
+    label.textContent = 'LISTENING...';
+    bars.forEach((b, i) => { b.classList.add('active'); b.style.animationDelay = (i * 0.07) + 's'; });
+  } else {
+    orb.classList.remove('listening');
+    icon.className = 'ti ti-microphone orb-icon';
+    label.textContent = 'TAP TO SPEAK';
+    bars.forEach(b => { b.classList.remove('active'); b.style.height = '4px'; });
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.style.display = 'block'; el.textContent = msg;
+  setTimeout(() => el.style.display = 'none', 6000);
+}
+
+function toggleListen() {
+  if (!SR) { showError('// Speech recognition not supported. Try Chrome.'); return; }
+  if (isListening) { if (recognition) recognition.stop(); setListening(false); return; }
+  startListening();
+}
+
+function startListening() {
+  recognition = new SR();
+  recognition.continuous = false; recognition.interimResults = true; recognition.lang = 'en-US';
+  recognition.onstart = () => setListening(true);
+  recognition.onresult = (e) => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    const txt = document.getElementById('transcriptText');
+    txt.className = 'transcript-text'; txt.textContent = (final || interim) || '...';
+    if (final) { setListening(false); askJarvis(final.trim()); }
+  };
+  recognition.onerror = (e) => {
+    setListening(false);
+    if (e.error === 'not-allowed') showError('// Mic access denied. Please allow microphone.');
+    else if (e.error !== 'no-speech') showError('// Recognition error: ' + e.error);
+  };
+  recognition.onend = () => setListening(false);
+  recognition.start();
+}
+
+function stopAll() {
+  if (recognition) recognition.stop();
+  setListening(false); speechSynthesis.cancel();
+}
+
+function clearAll() {
+  stopAll();
+  const t = document.getElementById('transcriptText');
+  t.className = 'transcript-text ph'; t.textContent = 'Awaiting voice command...';
+  const r = document.getElementById('responseText');
+  r.className = 'response-text ph'; r.textContent = 'Standing by, sir.';
+}
+
+if (window.speechSynthesis) speechSynthesis.getVoices();
+checkConnection();
+</script>
+</body>
+</html>
